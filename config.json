@@ -1,0 +1,23 @@
+{
+    "paths": {
+        "klayout": "<path to klayout executable or empty>",
+        "xschem": "<path to xschem executable or empty>",
+        "xschem_rc": "<path to pdk xschemrc>",
+        "lvs_rule_deck": "<path to lvs rule deck>",
+        "library_root": "<path to cell library root>"
+    },
+    "env_vars": {
+        "PDK_ROOT": "<path to pdk installation>",
+        "PDK": "<target pdk name>",
+        "PYTHONPYCACHEPREFIX": "<path to python cache>",
+        "KLAYOUT_HOME": "<path to klayout config>",
+        "KLAYOUT_PATH": "<klayout search paths>",
+        "KLAYOUT_PYTHONPATH": "<klayout python paths>",
+        "LD_LIBRARY_PATH": "<klayout shared library path or empty>"
+    },
+    "design": {
+        "schematic": "<path to schematic file>",
+        "layout": "<path to layout file>",
+        "netlist": "<path to netlist file>"
+    }
+}

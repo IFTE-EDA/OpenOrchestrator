@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="473.79596"
+   height="346.99466"
+   id="svg2"
+   sodipodi:version="0.32"
+   inkscape:version="0.92.4 (5da689c313, 2019-01-14)"
+   sodipodi:docname="LogoIFTE_weiss.svg"
+   inkscape:output_extension="org.inkscape.output.svg.inkscape"
+   version="1.0">
+  <defs
+     id="defs4">
+    <clipPath
+       clipPathUnits="userSpaceOnUse"
+       id="clipPath3685">
+      <path
+         d="M 0,566.929 H 566.929 V 0 H 0 Z"
+         id="path3687"
+         inkscape:connector-curvature="0" />
+    </clipPath>
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective14" />
+  </defs>
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="0.7"
+     inkscape:cx="329.61168"
+     inkscape:cy="234.93502"
+     inkscape:document-units="px"
+     inkscape:current-layer="g4260"
+     inkscape:window-width="1920"
+     inkscape:window-height="1017"
+     inkscape:window-x="-8"
+     inkscape:window-y="-8"
+     showgrid="false"
+     inkscape:window-maximized="1"
+     inkscape:pagecheckerboard="0" />
+  <metadata
+     id="metadata7">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <g
+     inkscape:label="Ebene 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-143.53812,-773.52704)"
+     style="display:inline">
+    <g
+       id="g2871"
+       style="display:inline;fill:#00ffff">
+      <g
+         inkscape:export-ydpi="150"
+         inkscape:export-xdpi="150"
+         id="g4260"
+         style="display:inline;fill:#00ffff">
+        <g
+           id="g4112"
+           transform="translate(-8,134)"
+           style="display:inline;fill:#ffffff;fill-opacity:1">
+          <ellipse
+             transform="translate(1.2861122e-5,511.94429)"
+             inkscape:export-ydpi="41"
+             inkscape:export-xdpi="41"
+             inkscape:export-filename="D:\LogoIFTE.png"
+             id="path3457"
+             style="display:inline;fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#0b2a51;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+             cx="180.31223"
+             cy="155.85179"
+             rx="27.274118"
+             ry="26.769043" />
+          <path
+             inkscape:export-ydpi="41"
+             inkscape:export-xdpi="41"
+             inkscape:export-filename="D:\LogoIFTE.png"
+             sodipodi:nodetypes="czccscc"
+             id="path3459"
+             d="m 154.63602,736.80553 c 0,0 -1.13644,-25.25203 25.50636,-25.25381 26.76906,-0.002 24.875,23.35978 24.875,23.35978 l 0.50508,169.83189 c 0,0 0.37855,26.12372 -23.99112,26.01143 -27.40284,-0.12627 -26.76904,-26.76904 -26.76904,-26.76904 z"
+             style="display:inline;fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#0b2a51;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+             inkscape:connector-curvature="0" />
+          <path
+             inkscape:export-ydpi="41"
+             inkscape:export-xdpi="41"
+             inkscape:export-filename="D:\LogoIFTE.png"
+             id="path3582"
+             d="m 542.57907,754.52707 c -36.7987,0.45509 -80.9847,43.19209 -81.4375,108.59375 -0.5224,74.64296 36.5757,121.43411 78.5938,121.40621 41.9128,-0.0273 57.125,-29.2812 57.125,-29.2812 0,0 10.3848,-15.46491 -2.125,-32.12501 -11.945,-15.90795 -32.875,-5 -32.875,-5 0,10e-6 -12.383,18.83041 -24.2813,13.5625 -20.8542,-9.23314 -22.1562,-46.4375 -22.1562,-46.4375 l 80.7187,0.71875 c 10e-5,0 16.1777,1.27541 25,-14.28125 7.5434,-13.3013 -3.5625,-50 -3.5625,-50 0,-10e-6 -19.6458,-67.83199 -75,-67.15625 z m 0,50.71875 c 16.4286,0 24.2813,31.4375 24.2813,31.4375 h -48.5625 c 0,0 7.1384,-31.43749 24.2812,-31.4375 z"
+             style="display:inline;fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#0b2a51;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+             inkscape:connector-curvature="0" />
+          <path
+             inkscape:export-ydpi="41"
+             inkscape:export-xdpi="41"
+             inkscape:export-filename="D:\LogoIFTE.png"
+             sodipodi:nodetypes="ccscccsccsccccscccscc"
+             id="path3462"
+             d="m 374.39341,733.59219 h -41.05655 c 0,0 -23.66907,-0.38775 -23.92858,23.92856 -0.28585,26.78479 25.71429,27.50001 25.71429,27.50001 h 39.62798 v 118.92857 c 0,0 -0.406,8.53517 8.21429,18.21428 8.1067,9.10245 18.21428,8.57143 18.21428,8.57143 l 67.70794,10e-6 c 0,0 26.17043,0.10249 26.0714,-26.78572 -0.0862,-23.65864 -27.1428,-24.28571 -27.1428,-24.28571 l -41.99368,0.71428 0.35714,-95.71429 32.5,-0.35714 c 0,0 25.18549,-0.54546 25.35719,-25.41842 0.1649,-23.89998 -25.35718,-24.93872 -25.35718,-24.93872 l -32.85715,-0.35714 v -69.95051 c 0,0 -0.35941,-21.80812 -26.07142,-22.14286 -25.3733,-0.33498 -25.35715,22.5 -25.35715,22.5 z"
+             style="display:inline;fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#0b2a51;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+             inkscape:connector-curvature="0" />
+          <path
+             inkscape:export-ydpi="41"
+             inkscape:export-xdpi="41"
+             inkscape:export-filename="D:\LogoIFTE.png"
+             sodipodi:nodetypes="ccscccsccccsccccccscc"
+             id="path3464"
+             d="m 235.7143,784.66361 v 178.40863 c 0,0 0.28886,22.11894 26.43229,21.94852 23.63922,-0.15336 24.63913,-22.02031 24.63913,-22.02031 l -0.35714,-178.33684 29.48006,0.35715 c 0,0 25.99622,-0.88169 26.07143,-25.86223 0.0775,-25.99039 -27.14286,-25.56634 -27.14286,-25.56634 h -28.05149 v -41.07143 l 44.14395,-0.35715 c 0,0 23.48823,0.054 23.57143,-25 0.0857,-25.8118 -22.5,-25.71428 -22.5,-25.71428 l -70.01297,-0.0217 c 0,0 -9.92288,1.26479 -17.55077,8.89267 -7.66117,7.66117 -8.84934,17.36323 -8.84934,17.36323 l 0.10461,65.90863 -29.60632,0.35714 c 0,0 -26.85225,0.93778 -26.78571,24.64286 0.0708,25.21995 28.57142,25.71428 28.57142,25.71428 l 27.84228,0.35714 z"
+             style="display:inline;fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#0b2a51;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+             inkscape:connector-curvature="0" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
