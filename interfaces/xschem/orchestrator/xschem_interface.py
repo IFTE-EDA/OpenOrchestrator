@@ -3,7 +3,17 @@ from PySide6.QtCore import QProcess
 import os
 import tempfile
 import json
+import re
 
+_PROP_RE = re.compile(r'(\w+)\s*=\s*("(?:\\.|[^"\\])*"|\S+)')
+
+def _parse_props(props_str):
+    props = {}
+    for key, val in _PROP_RE.findall(props_str or ""):
+        if val.startswith('"') and val.endswith('"'):
+            val = val[1:-1].replace('\\"','"')
+        props[key] = val
+    return props
 
 class XschemInterface(AbstractTCPServer):
     _instance = None
@@ -57,6 +67,9 @@ class XschemInterface(AbstractTCPServer):
         self.inspector.register_command(
             "xs_highlight_net", self.request_highlight_net, "Highlight Net."
         )
+        self.inspector.register_command(
+            "xs_dump_props", self.request_dump_props, "Dump instances with properties."
+        )
 
     def launch_xschem(self, **kwargs):
         current_app_path = self.main_window.config_manager.get_tool_path("xschem")
@@ -95,6 +108,11 @@ class XschemInterface(AbstractTCPServer):
             f"::Orchestrator::highlight_net {{{name}}} {{{interaction_id or '0'}}}"
         )
 
+    def request_dump_props(self, **kwargs):
+        self.send_message(
+            "::Orchestrator::dump_instance_props"
+        )
+
     def _on_action_received(self, origin, action, params, interaction_id):
         # NOTE: CLI-registered commands are automatically dispatched by EventInspector.
         # We only catch legacy/internal aliases here to prevent double-execution.
@@ -130,6 +148,15 @@ class XschemInterface(AbstractTCPServer):
                     "STATUS_UPDATE",
                     f"Netlist config updated: {os.path.basename(path)}",
                 )
+        
+        elif method == "link_instances_requested":
+            self.event_bus.publish_event("xschem", "USER_REQUEST", {"action": "xs_dump_props", "params": params})
+
+        elif method == "instance_props":
+            for instance in params.get("instances", []):
+                instance["properties"] = _parse_props(instance.get("props", ""))
+            self.event_bus.publish_event("xschem", "INSTANCE_PROPS", params)
+            self.log_status(f"Properties received: {len(params.get('instances', []))} instances.")
 
     def kill(self, **kwargs):
         self.send_message("exit")
