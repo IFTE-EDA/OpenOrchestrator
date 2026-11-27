@@ -51,6 +51,9 @@ class KLayoutInterface(AbstractTCPServer):
         self.inspector.register_command(
             "kl_trace", self.request_trace_net, "Trace Net from Coordinate."
         )
+        self.inspector.register_command(
+            "kl_notify_instances", self.request_notify_instances, "Send instance list to KLayout."
+        )
 
     def launch(self, args=None, **kwargs):
         current_path = self.main_window.config_manager.get_tool_path("klayout")
@@ -237,6 +240,18 @@ class KLayoutInterface(AbstractTCPServer):
                 )
             else:
                 self.event_bus.publish_event(self.module_name, "CMD_RESULT", result)
+
+    def request_notify_instances(self, instances, **kwargs):
+        names = [{"name": i.get("name", "?")} for i in instances]
+        req_id = kwargs.get("interaction_id", "cli_notify")
+        self.send_message(
+            {
+                "jsonrpc": "2.0",
+                "method": "notify_instances",
+                "params": {"instances": names},
+                "id": req_id,
+            }
+        )
 
     def kill(self, **kwargs):
         self.request_exit()

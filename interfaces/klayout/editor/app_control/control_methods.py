@@ -3,7 +3,7 @@ from .file_operations import FileOperations
 from .extraction_operations import ExtractionOperations
 from .data_operations import DataOperations
 from .highlight_operations import HighlightOperations
-
+from .instance_operations import InstanceOperations
 
 class KLayoutControl:
     def __init__(self, main_listener):
@@ -21,6 +21,7 @@ class KLayoutControl:
         self.extract_ops = ExtractionOperations(self)
         self.data_ops = DataOperations(self)
         self.high_ops = HighlightOperations(self)
+        self.inst_ops = InstanceOperations(self)
 
     def log(self, message):
         """Helper to send logs back to the Orchestrator UI."""
@@ -64,3 +65,4 @@ class KLayoutControl:
         ns["highlight_text"] = self.high_ops.highlight_text
         ns["highlight_instance"] = self.high_ops.highlight_instance
         ns["trace_net"] = self.high_ops.trace_net
+        ns["notify_instances"] = self.inst_ops.notify_instances

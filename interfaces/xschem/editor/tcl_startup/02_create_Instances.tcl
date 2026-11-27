@@ -7,13 +7,13 @@ namespace eval ::Orchestrator {
 		variable action_widget
 		if {[winfo exists $action_widget]} { destroy $action_widget }
 
-		label $action_widget -text " Link " -font {Helvetica 10 bold} \
+		label $action_widget -text " Generate " -font {Helvetica 10 bold} \
 			-bg "#3498db" -fg "white" -bd 2 -relief raised -padx 4 -pady 2
 
 		# Direkt unter dem OO-Statusbutton (dieser sitzt bei -y 30)
 		place $action_widget -in . -relx 1.0 -y 65 -x -10 -anchor ne
 
-		bind $action_widget <Enter> { %W configure -text "Link Instances"}
+		bind $action_widget <Enter> { %W configure -text "Generate Instances"}
 		bind $action_widget <Leave> { ::Orchestrator::update_action_text }
 
 		bind $action_widget <ButtonPress-1> { 
@@ -27,7 +27,7 @@ namespace eval ::Orchestrator {
 	proc update_action_text {} {
 		variable action_widget
 		if {[winfo exists $action_widget]} {
-			$action_widget configure -text " Link "
+			$action_widget configure -text " Generate "
 		}
 	}
 
@@ -59,7 +59,7 @@ namespace eval ::Orchestrator {
 	proc on_action_button {} {
 		set params [dict create]
 		
-		::Orchestrator::log "Xschem User Request: Linking Instances"
+		::Orchestrator::log "Xschem User Request: Generating Instances"
 		::Orchestrator::publish_rpc "link_instances_requested" $params
 	}
 

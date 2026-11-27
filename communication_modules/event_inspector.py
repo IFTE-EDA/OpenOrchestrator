@@ -192,6 +192,15 @@ class EventInspector(QObject):
                         },
                     )
 
+        if event_type == "INSTANCE_PROPS" and source == "xschem":
+            self.event_bus.publish_event(
+                source, "USER_REQUEST",
+                {
+                    "action": "kl_notify_instances",
+                    "params": {"instances": payload.get("instances", [])},
+                },
+            )
+
         # --- PROMOTION LOGIC ---
         if event_type == "USER_REQUEST":
             action = payload.get("action")
