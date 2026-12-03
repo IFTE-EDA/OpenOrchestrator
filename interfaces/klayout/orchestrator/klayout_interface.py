@@ -241,14 +241,16 @@ class KLayoutInterface(AbstractTCPServer):
             else:
                 self.event_bus.publish_event(self.module_name, "CMD_RESULT", result)
 
-    def request_notify_instances(self, instances, **kwargs):
-        names = [{"name": i.get("name", "?")} for i in instances]
+    def request_notify_instances(self, instances=None, **kwargs):
+        instances = instances or []
+        names = [{"name": i.get("name", "?"), "symbol": i.get("symbol", "")} for i in instances]
+        gds = self.main_window.config_manager.get_gds_files()
         req_id = kwargs.get("interaction_id", "cli_notify")
         self.send_message(
             {
                 "jsonrpc": "2.0",
                 "method": "notify_instances",
-                "params": {"instances": names},
+                "params": {"instances": names, "gds_files": gds},
                 "id": req_id,
             }
         )

@@ -19,5 +19,11 @@
         "schematic": "<path to schematic file>",
         "layout": "<path to layout file>",
         "netlist": "<path to netlist file>"
-    }
+    },
+    "gds_files": [
+	"<path to gds file 1>",
+	"<path to gds file 2>",
+	"<path to gds file 3>",
+	"..."  
+    ]
 }

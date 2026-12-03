@@ -1,17 +1,48 @@
 import traceback
 import pya
+import os
 
 class InstanceOperations:
-    PLACEHOLDER = "OO_PLACEHOLDER"
-    LAYER = (1,0)
-    SIZE_UM = 10.0
-    PITCH_UM = 20.0
+    ONLY = set()
+    PITCH_UM = 10.0
     COLUMNS = 10
 
     def __init__(self, ctx):
         self.ctx = ctx
 
-    def notify_instances(self, instances):
+    def _load_refs(self, gds_files):
+        refs = []
+        for path in gds_files:
+            if not os.path.isfile(path):
+                self.ctx.log(f"[KLayout] WARNING: GDS not found: {path}")
+                continue
+            
+            lay = pya.Layout()
+            lay.read(path)
+            refs.append(lay)
+        return refs
+
+    @staticmethod
+    def _find_ref(refs, name):
+        for r in refs:
+            if r.cell(name) is not None:
+                return r
+        return None
+    
+    def _get_cell(self, layout, refs, name):
+        existing = layout.cell(name)
+        if existing is not None:
+            return existing
+        
+        ref = self._find_ref(refs, name)
+        if ref is None:
+            return None
+        idx = layout.add_cell(name)
+        new = layout.cell(idx)
+        new.copy_tree(ref.cell(name))
+        return new
+    
+    def notify_instances(self, instances, gds_files = None):
         try:
             view = pya.Application.instance().main_window().current_view()
             if view is None:
@@ -23,42 +54,44 @@ class InstanceOperations:
                 self.ctx.log("[KLayout] ERROR: No valid cellview.")
                 return {"error": "No valid cellview"}
 
+            refs = self._load_refs(gds_files or [])
+            if not refs:
+                self.ctx.log("[KLayout] ERROR: No GDS file could be loaded.")
+                return {"error": "No GDS loaded"}
+            
             layout = cv.layout()
             top = cv.cell
-            dbu = layout.dbu
 
-            ph = layout.cell(self.PLACEHOLDER)
-            if ph is None:
-                idx = layout.add_cell(self.PLACEHOLDER)
-                ph = layout.cell(idx)
-                
-                if ph is None:
-                    ver = pya.Application.instance().version()
-                    self.ctx.log(
-                        f"[KLayout] ERROR: Could not create cell '{self.PLACEHOLDER}' "
-                        f"(KLayout {ver}, editable={layout.is_editable()}, add_cell index={idx!r})."
-                    )
-                    return {"error": "Cell creation failed"}
-                
-                size = int(round(self.SIZE_UM / dbu))
-                layer = layout.layer(*self.LAYER)
-                ph.shapes(layer).insert(pya.Box(0, 0, size, size))
-
-            old = [i for i in top.each_inst() if i.cell_index == ph.cell_index()]
+            old = [i for i in top.each_inst() if self._find_ref(refs, layout.cell(i.cell_index).name) is not None]
             for inst in old:
                 inst.delete()
 
-            pitch = int(round(self.PITCH_UM / dbu))
-            for n, _ in enumerate(instances):
-                x = (n % self.COLUMNS) * pitch
-                y = (n // self.COLUMNS) * pitch
-                top.insert(pya.CellInstArray(ph.cell_index(), pya.Trans(x, y))) 
+            pitch = int(round(self.PITCH_UM / layout.dbu))
+            placed, skipped = 0, []
+            for inst in instances:
+                sym = os.path.basename(inst.get("symbol", ""))
+                name = sym[:-4] if sym.endswith(".sym") else sym
 
+                if (self.ONLY and name not in self.ONLY) or self._find_ref(refs, name) is None:
+                    skipped.append(name)
+                    continue
+
+                cell = self._get_cell(layout, refs, name)
+                x = (placed % self.COLUMNS) * pitch
+                y = (placed // self.COLUMNS) * pitch
+                top.insert(pya.CellInstArray(cell.cell_index(), pya.Trans(x, y)))
+                placed += 1
+
+            self.ctx.log(f"[KLayout] Placed {placed} devices, skipped {len(skipped)}.")
+            if placed == 0:
+                tops = [c.name for c in ref.top_cells()][:30]
+                self.ctx.log(f"[KLayout] Top cells in GDS: {tops}")
+                self.ctx.log(f"[KLayout] Skipped symbols: {sorted(set(skipped))}")
+            
             view.add_missing_layers()
             view.zoom_fit()
-            self.ctx.log(f"[KLayout] Created {len(instances)} instances in '{top.name}'.")
-            return {"created": len(instances)}
+            return {"placed": placed}
 
         except Exception as e:
             self.ctx.log(f"[KLayout] EXCEPTION in create: {e}\n{traceback.format_exc()}")
-            return {"error": str(e)}  
+            return {"error": str(e)} 
