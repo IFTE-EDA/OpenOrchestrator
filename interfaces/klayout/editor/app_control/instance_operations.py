@@ -84,8 +84,8 @@ class InstanceOperations:
 
             self.ctx.log(f"[KLayout] Placed {placed} devices, skipped {len(skipped)}.")
             if placed == 0:
-                tops = [c.name for c in ref.top_cells()][:30]
-                self.ctx.log(f"[KLayout] Top cells in GDS: {tops}")
+                tops = [c.name for r in refs for c in r.top_cells()][:30]
+                self.ctx.log(f"[KLayout] Top cells in GDS files: {tops}")
                 self.ctx.log(f"[KLayout] Skipped symbols: {sorted(set(skipped))}")
             
             view.add_missing_layers()
