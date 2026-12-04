@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
     QLabel,
+    QMessageBox
 )
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QIcon
@@ -148,6 +149,12 @@ class MainWindow(QMainWindow):
             report_path = payload.get("report_path")
             message = payload.get("message", "LVS Execution Complete.")
             self.tool_controller.on_lvs_finished(success, report_path, message)
+
+        if (source == "klayout" and event_type == "CMD_RESULT" and isinstance(payload, dict) and payload.get("operation") == "notify_instances"):
+            skipped = payload.get("skipped")
+
+            if skipped > 0:
+                QMessageBox.warning(self, "WARNING", f"Instances not generated: {skipped}.\n\nNAME CONFLICT: Please check config, whether cells are mapped.")
 
     def handle_design_data(self, origin, payload):
         """Processes and formats incoming JSON design dumps from the tools."""

@@ -218,7 +218,8 @@ class InstanceOperations:
             
             view.add_missing_layers()
             view.zoom_fit()
-            return {"placed": placed}
+
+            return {"operation": "notify_instances", "placed": placed, "skipped": len(skipped)}
 
         except Exception as e:
             self.ctx.log(f"[KLayout] EXCEPTION in create: {e}\n{traceback.format_exc()}")
