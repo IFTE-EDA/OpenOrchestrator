@@ -243,7 +243,7 @@ class KLayoutInterface(AbstractTCPServer):
 
     def request_notify_instances(self, instances=None, **kwargs):
         instances = instances or []
-        names = [{"name": i.get("name", "?"), "symbol": i.get("symbol", "")} for i in instances]
+        names = [{"name": i.get("name", "?"), "symbol": i.get("symbol", ""), "properties": i.get("properties", {}),} for i in instances]
         gds = self.main_window.config_manager.get_gds_files()
         req_id = kwargs.get("interaction_id", "cli_notify")
         self.send_message(
