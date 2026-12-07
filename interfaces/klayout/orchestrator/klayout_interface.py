@@ -244,16 +244,22 @@ class KLayoutInterface(AbstractTCPServer):
     def request_notify_instances(self, instances=None, **kwargs):
         instances = instances or []
         names = [{"name": i.get("name", "?"), "symbol": i.get("symbol", ""), "properties": i.get("properties", {}),} for i in instances]
-        gds = self.main_window.config_manager.get_gds_files()
-        req_id = kwargs.get("interaction_id", "cli_notify")
+        
+        cfg = self.main_window.config_manager
         self.send_message(
             {
                 "jsonrpc": "2.0",
                 "method": "notify_instances",
-                "params": {"instances": names, "gds_files": gds},
-                "id": req_id,
+                "params": {
+                    "instances": names,
+                    "gds_files": cfg.get_gds_files(),
+                    "cell_mapping": cfg.get_cell_mapping(),
+                },
+                "id": kwargs.get("interaction_id", "cli_notify")
             }
         )
+        
+
 
     def kill(self, **kwargs):
         self.request_exit()

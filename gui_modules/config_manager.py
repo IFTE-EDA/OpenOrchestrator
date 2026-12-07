@@ -39,6 +39,7 @@ class ConfigManager:
                 "netlist": "",  # [NEW] Path to the SPICE/CDL netlist
             },
             "gds_files": [],
+            "cell_mapping": {},
         }
 
     def load_config(self, filepath=None):
@@ -55,6 +56,8 @@ class ConfigManager:
                         self.config["design"].update(data["design"])
                     if "gds_files" in data:
                         self.config["gds_files"] = data["gds_files"]
+                    if "cell_mapping" in data:
+                        self.config["cell_mapping"] = data["cell_mapping"]
                 return True
             except Exception as e:
                 print(f"Error loading config: {e}")
@@ -82,6 +85,10 @@ class ConfigManager:
         if isinstance(files, str):
             files = [files]
         return [os.path.expanduser(p) for p in files if p]
+
+    def get_cell_mapping(self):
+        mapping = self.config.get("cell_mapping", {})
+        return mapping if isinstance(mapping, dict) else {}
 
     def get_env_vars(self):
         return self.config.get("env_vars", {})

@@ -105,6 +105,21 @@ class InstanceOperations:
         new.copy_tree(src)
         return new
 
+    @staticmethod
+    def _stem(symbol):
+        base = os.path.basename(symbol or "")
+        return base[:-4] if base.endswith(".sym") else base
+
+    def _target_name(self, symbol, mapping):
+        low = {str(k).lower(): v for k, v in (mapping or {}).items()}
+        sym = symbol or ""
+        base = os.path.basename(sym)
+
+        for key in (sym, base, self._stem(sym)):
+            if key.lower() in low:
+                return str(low[key.lower()])
+        return self._stem(sym)
+
     def _resolve(self, layout, refs, name, props):
         hit = self._find_lib_pcell(name)
         if hit is not None:
@@ -154,7 +169,7 @@ class InstanceOperations:
         self.ctx.log(f"[KLayout] PCell library {'loaded' if ok else 'NOT registered'}.")
         return ok
 
-    def notify_instances(self, instances, gds_files = None):
+    def notify_instances(self, instances, gds_files = None, cell_mapping = None):
         try:
             view = pya.Application.instance().main_window().current_view()
             if view is None:
@@ -179,18 +194,20 @@ class InstanceOperations:
             pitch = int(round(self.PITCH_UM / layout.dbu))
             placed, skipped = 0, []
             for inst in instances:
-                sym = os.path.basename(inst.get("symbol", ""))
-                name = sym[:-4] if sym.endswith(".sym") else sym
+                stem = self._stem(inst.get("symbol", ""))
+                name = self._target_name(inst.get("symbol", ""), cell_mapping)
+                if name != stem:
+                    self.ctx.log(f"[KLayout] Mapping: '{stem}' -> '{name}'")
                 inst_name = inst.get("name", "?")
                 props = dict(inst.get("properties") or {})
 
                 if self.ONLY and name not in self.ONLY:
-                    skipped.append(name)
+                    skipped.append(stem if stem == name else f"{stem} -> {name}")
                     continue
 
                 result = self._resolve(layout, refs, name, props)
                 if result is None:
-                    skipped.append(name)
+                    skipped.append(stem if stem == name else f"{stem} -> {name}")
                     continue
                 cell, source, applied = result
                 self.ctx.log(f"[KLayout] {inst_name}: '{name}' from {source}, params {applied}")

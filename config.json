@@ -25,5 +25,32 @@
 	"<path to gds file 2>",
 	"<path to gds file 3>",
 	"..."  
-    ]
+    ],
+    "cell_mapping": {
+	"bondpad": "bondpad",
+	"cap_cmim": "cmim",
+	"cap_cmomf": "cmomf",
+	"cap_cmomi": "cmomi",
+	"dantenna": "dantenna",
+	"inductor": "inductor2",
+	"inductor3": "inductor3",
+	"isolbox": "isolbox",
+	"moscap_n": "moscap_n",
+	"moscap_p": "moscap_p",
+	"npn13G2": "npn13G2",
+	"npn13G2l": "npn13G2L",
+	"npn13G2v": "npn13G2V",
+	"ntap1": "ntap1",
+	"pnpMPA": "pnpMPA",
+	"ptap1": "ptap1",
+	"rhigh": "rhigh",
+	"rppd": "rppd",
+	"rsil": "rsil",
+	"schottky_nbl1": "schottky",
+	"sg13_hv_nmos": "nmosHV",
+	"sg13_hv_pmos": "pmosHV",
+	"sg13_lv_nmos": "nmos",
+	"sg13_lv_pmos": "pmos",
+	"sg13_svaricap": "SVaricap"
+    }
 }
