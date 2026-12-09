@@ -70,6 +70,9 @@ class XschemInterface(AbstractTCPServer):
         self.inspector.register_command(
             "xs_dump_props", self.request_dump_props, "Dump instances with properties."
         )
+        self.inspector.register_command(
+            "xs_dump_connectivity", self.request_dump_connectivity, "Dump pin-to-net connectivity"
+        )
 
     def launch_xschem(self, **kwargs):
         current_app_path = self.main_window.config_manager.get_tool_path("xschem")
@@ -112,6 +115,9 @@ class XschemInterface(AbstractTCPServer):
         self.send_message(
             "::Orchestrator::dump_instance_props"
         )
+
+    def request_dump_connectivity(self, **kwargs):
+        self.send_message("::Orchestrator::dump_connectivity")
 
     def _on_action_received(self, origin, action, params, interaction_id):
         # NOTE: CLI-registered commands are automatically dispatched by EventInspector.
@@ -157,6 +163,28 @@ class XschemInterface(AbstractTCPServer):
                 instance["properties"] = _parse_props(instance.get("props", ""))
             self.event_bus.publish_event("xschem", "INSTANCE_PROPS", params)
             self.log_status(f"Properties received: {len(params.get('instances', []))} instances.")
+
+        elif method == "connectivity_requested":
+            self.event_bus.publish_event("xschem", "USER_REQUEST", {"action": "xs_dump_connectivity", "params": {}})
+
+        elif method == "connectivity":
+            nets = {}
+            for inst in params.get("instances", []):
+                for pin in inst.get("pins", []):
+                    net = pin.get("net", "")
+                    if not net:
+                        continue
+                    nets.setdefault(net, []).append([inst.get("name", "?"), pin.get("pin", "?")])
+
+                params["nets"] = nets
+
+                self.event_bus.publish_event("xschem", "CONNECTIVITY", params)
+
+                multi = sum(1 for v in nets.values() if len(v) > 1)
+                self.log_status(
+                    f"Connectivity received: {len(params.get('instances', []))} instances, "
+                    f"{len(nets)} nets ({multi} with 2+ pins)."
+                )   
 
     def kill(self, **kwargs):
         self.send_message("exit")

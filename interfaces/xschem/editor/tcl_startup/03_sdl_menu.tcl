@@ -11,6 +11,9 @@ namespace eval ::Orchestrator {
         $m add command -label "Generate Instances" \
             -command ::Orchestrator::on_action_button
 
+        $m add command -label "Show Airwires" \
+            -command ::Orchestrator::on_connectivitiy_request
+
         if {[catch {$mb insert Help cascade -label "SDL" -menu $m}]} {
             $mb add cascade -label "SDL" -menu $m
         }
