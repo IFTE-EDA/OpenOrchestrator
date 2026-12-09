@@ -1,5 +1,7 @@
 import json
 import os
+import re
+
 from PySide6.QtWidgets import (
     QDialog,
     QVBoxLayout,
@@ -80,11 +82,21 @@ class ConfigManager:
     def get_design_file(self, file_type):
         return self.config["design"].get(file_type, "")
 
+    def expand_vars(self, text):
+        env = dict(os.environ)
+        env.update({k: str(v) for k, v in self.config.get("env_vars", {}).items()})
+    
+        def repl(m):
+            name = m.group(1) or m.group(2)
+            return env.get(name, m.group(0))
+        
+        return os.path.expanduser(re.sub(r"\$\{(\w+)\}|\$(\w+)", repl, str(text)))
+
     def get_gds_files(self):
         files = self.config.get("gds_files", [])
         if isinstance(files, str):
             files = [files]
-        return [os.path.expanduser(p) for p in files if p]
+        return [self.expand_vars(p) for p in files if p]
 
     def get_cell_mapping(self):
         mapping = self.config.get("cell_mapping", {})
