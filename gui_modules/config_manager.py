@@ -42,6 +42,9 @@ class ConfigManager:
             },
             "gds_files": [],
             "cell_mapping": {},
+            "pcell_params": {},
+            "ignore_warnings": [],
+            "property_keys": {},
         }
 
     def load_config(self, filepath=None):
@@ -60,6 +63,12 @@ class ConfigManager:
                         self.config["gds_files"] = data["gds_files"]
                     if "cell_mapping" in data:
                         self.config["cell_mapping"] = data["cell_mapping"]
+                    if "pcell_params" in data:
+                        self.config["pcell_params"] = data["pcell_params"]
+                    if "ignore_warnings" in data:
+                        self.config["ignore_warnings"] = data["ignore_warnings"]
+                    if "property_keys" in data:
+                        self.config["property_keys"] = data["property_keys"]
                 return True
             except Exception as e:
                 print(f"Error loading config: {e}")
@@ -101,6 +110,24 @@ class ConfigManager:
     def get_cell_mapping(self):
         mapping = self.config.get("cell_mapping", {})
         return mapping if isinstance(mapping, dict) else {}
+    
+    def get_pcell_params(self):
+        params = self.config.get("pcell_params", {})
+        if not isinstance(params, dict):
+            return {}
+        return {str(k): v for k, v in params.items() if isinstance(v, dict)}
+
+    def get_ignore_warnings(self):
+        names = self.config.get("ignore_warnings", [])
+        if isinstance(names, str):
+            names = [names]
+        return [str(k) for k in names if k]
+
+    def get_property_keys(self):
+        keys = self.config.get("property_keys", {})
+        if not isinstance(keys, dict):
+            return {}
+        return {str(k): v for k, v in keys.items() if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 32767}
 
     def get_env_vars(self):
         return self.config.get("env_vars", {})

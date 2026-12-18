@@ -52,5 +52,19 @@
 	"sg13_lv_nmos": "nmos",
 	"sg13_lv_pmos": "pmos",
 	"sg13_svaricap": "SVaricap"
+    },
+    "pcell_params": {
+	"rppd": {"Calculate": "R"},
+	"rhigh": {"Calculate" : "R"},
+	"rsil": {"Calculate": "R"}
+    },
+    "ignore_warnings": [
+	"cap_cpara"
+    ],
+    "property_keys": {
+    	"w": 10,
+	"l": 11,
+	"m": 12,
+	"model": 13
     }
 }

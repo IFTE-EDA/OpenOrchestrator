@@ -15,14 +15,25 @@ def _si_to_float(text):
 
 class InstanceOperations:
     ONLY = set()
-    LENGTH_PARAMS = {"w", "1"}
+    LENGTH_PARAMS = {"w", "l"}
     PITCH_UM = 10.0
     COLUMNS = 10
-    MARKER = "oo_generated"
     LIB_NAME = "SG13_dev"
+    NAME_KEY = 1
+    MARKER_KEY = 2
 
     def __init__(self, ctx):
         self.ctx = ctx
+        self._ignore_warnings = set()
+        self._current = ()
+       
+    def _is_ignored(self, *names):
+        return any(str(k).lower() in self._ignore_warnings for k in names if k)
+
+    def _warn(self, msg):
+        if self._is_ignored(*self._current):
+            return
+        self.ctx.log(f"[KLayout] WARNING: {msg}")
 
     def _load_refs(self, gds_files):
         refs = []
@@ -62,37 +73,51 @@ class InstanceOperations:
         if p.type == T.TypeInt:
             return int(round(_si_to_float(value)))
         if p.type == T.TypeDouble:
-            return _si_to_float(value) 
+            v = _si_to_float(value)
+            if p.name.lower() in self.LENGTH_PARAMS:
+                v *= 1e6
+            return v
+        if p.type == T.TypeBoolean:
+            return str(value).strip().lower() in ("1", "true", "yes")
         return None
 
-    def _create_variant(self, layout, lib, pcell_name, decl, base_params, props):
+    def _create_variant(self, layout, lib, pcell_name, decl, base_params, props, pcell_params = None):
         params = dict(base_params)
-        lower = {str(k).lower(): v for k, v in props.items()}
 
-        pcell_names = [p.name for p in decl.get_parameters()]
-        unmatched = sorted(set(lower) - {n.lower() for n in pcell_names})
-        self.ctx.log(f"[KLayout] props received: {sorted(lower)}")
-        self.ctx.log(f"[KLayout] PCell params: {pcell_names}")
-        self.ctx.log(f"[KLayout] unmatched props: {unmatched}")
-        
-        applied = {}
-        
-        for p in decl.get_parameters():
-            key = p.name.lower()
-            if key not in lower:
+        decls = {p.name.lower(): p for p in decl.get_parameters()}
+
+        fixed = self._fixed_for(pcell_name, pcell_params)
+
+        fixed_applied = {}
+        for key, val in fixed.items():
+            p = decls.get(str(key).lower())
+            if p is None:
+                self.ctx.log(f"[KLayout] WARNING: pcell_params: '{pcell_name}' has no parameter '{key}'.")
                 continue
             try:
-                val = self._convert(p, lower[key])
+                conv = self._convert(p, val)
+            except ValueError as e:
+                self.ctx.log(f"[KLayout] WARNING: pcell_params '{key}': {e}")
+                continue
+            params[p.name] = val if conv is None else conv
+            fixed_applied[p.name] = params[p.name]
+
+        lower = {str(k).lower(): v for k, v in props.items()}
+        applied = {}
+        for name_l, p in decls.items():
+            if name_l not in lower or p.name in fixed_applied:
+                continue
+            try:
+                conv = self._convert(p, lower[name_l])
             except ValueError as e:
                 self.ctx.log(f"[KLayout] WARNING: param '{p.name}': {e}")
                 continue
-            if val is not None:
-                params[p.name] = val
-                applied[p.name] = val
-
+            params[p.name] = lower[name_l] if conv is None else conv
+            applied[p.name] = params[p.name]
+        
         pid = lib.layout().pcell_id(pcell_name)
         cell = layout.cell(layout.add_pcell_variant(lib, pid, params))
-        return cell, applied
+        return cell, applied, fixed_applied
 
     @staticmethod
     def _get_static_cell(layout, src, name):
@@ -120,13 +145,47 @@ class InstanceOperations:
                 return str(low[key.lower()])
         return self._stem(sym)
 
-    def _resolve(self, layout, refs, name, props):
+    def _property_keymap(self, property_keys):
+        keymap, used = {}, {self.NAME_KEY: "name (reserved)", self.MARKER_KEY: "marker (reserved)"}
+        for name, key in (property_keys or {}).items():
+            n = str(name).lower()
+            if n == "name":
+                continue
+            if isinstance(key, bool) or not isinstance(key, int) or key < 1:
+                self.ctx.log(f"[KLayout] WARNING: property_keys '{name}': key {key!r} is not a positive integer.")
+                continue
+            if key in used:
+                self.ctx.log(f"[KLayout] WARNING: property_keys '{name}': key {key} already used by {used[key]}.")
+                continue
+            used[key] = name
+            keymap[n] = key
+
+        return keymap
+
+    def _set_instance_props(self, kl_inst, inst_name, props, keymap):
+        kl_inst.set_property(self.NAME_KEY, str(inst_name))
+        kl_inst.set_property(self.MARKER_KEY, "1")
+        unmapped = set()
+
+        for key, val in props.items():
+            n = str(key).lower()
+            if n == "name":
+                continue
+
+            k = keymap.get(n)
+            if k is None:
+                unmapped.add(str(key))
+                continue
+            kl_inst.set_property(k, str(val))
+        return unmapped
+
+    def _resolve(self, layout, refs, name, props, pcell_params = None):
         hit = self._find_lib_pcell(name)
         if hit is not None:
             lib, decl = hit
             base = {p.name: p.default for p in decl.get_parameters()}
-            cell, applied = self._create_variant(layout, lib, name, decl, base, props)
-            return cell, "library", applied
+            cell, applied, fixed = self._create_variant(layout, lib, name, decl, base, props, pcell_params)
+            return cell, "library", {**fixed, **applied}
 
         ref = self._find_ref(refs, name)
         if ref is None:
@@ -135,11 +194,11 @@ class InstanceOperations:
 
         if src.is_pcell_variant() and src.library() is not None:
             base = dict(src.pcell_parameters_by_name())
-            cell, applied = self._create_variant(layout, src.library(), src.basic_name(), src.pcell_declaration(), base, props)
-            return cell, "GDS-PCell", applied
+            cell, applied, fixed = self._create_variant(layout, src.library(), src.basic_name(), src.pcell_declaration(), base, props, pcell_params)
+            return cell, "GDS-PCell", {**fixed, **applied}
         
         if src.is_proxy():
-            self.ctx.log(f"[KLayout] WARNING: '{name}' is static; PCell library may not be loaded")
+            self._warn(f"'{name}' is static; PCell library may not be loaded")
         return self._get_static_cell(layout, src, name), "GDS-static", {}
     
     def ensure_pcell_library(self):
@@ -169,7 +228,70 @@ class InstanceOperations:
         self.ctx.log(f"[KLayout] PCell library {'loaded' if ok else 'NOT registered'}.")
         return ok
 
-    def notify_instances(self, instances, gds_files = None, cell_mapping = None):
+    @staticmethod
+    def _pin_positions(layout, kl_inst):
+        result = {}
+        cell = layout.cell(kl_inst.cell_index)
+        inst_trans = kl_inst.dcplx_trans
+
+        for li in layout.layer_indexes():
+            it = cell.begin_shapes_rec(li)
+            while not it.at_end():
+                shape = it.shape()
+                if shape.is_text():
+                    txt = shape.dtext
+                    p = inst_trans * (it.dtrans() * pya.DPoint(txt.x, txt.y))
+                    result.setdefault(txt.string, []).append(
+                        (round(p.x, 4), round(p.y, 4), str(layout.get_info(li)))
+                    )
+                it.next()
+        return result
+
+    def _fixed_for(self, pcell_name, pcell_params):
+        for key, val in (pcell_params or {}).items():
+            if str(key).lower() == str(pcell_name).lower() and isinstance(val, dict):
+                return val
+        return {}
+
+    def list_pins(self):
+        try:
+            view = pya.Application.instance().main_window().current_view()
+            if view is None:
+                self.ctx.log("[KLayout] ERROR: No active view.")
+                return {"error": "No active view"}
+            
+            cv = view.active_cellview()
+            if not cv.is_valid():
+                self.ctx.log("[KLayout] ERROR: No valid cellview.")
+                return {"error": "No valid cellview"}
+
+            layout = cv.layout()
+            count = 0
+            for kl_inst in cv.cell.each_inst():
+                if kl_inst.property(self.MARKER_KEY) != "1":
+                    continue
+                count += 1
+
+                name = kl_inst.property(self.NAME_KEY) or "?"
+                cell = layout.cell(kl_inst.cell_index)
+                pins = self._pin_positions(layout, kl_inst)
+                self.ctx.log(f"[KLayout] {name} ({cell.name}): {len(pins)} pin labels")
+
+                for pin, pts in sorted(pins.items()):
+                    desc = ", ".join(f"({x}, {y}) [{lay}]" for x, y, lay in pts)
+                    self.ctx.log(f"[KLayout] {pin}: {desc}")
+            
+            if count == 0:
+                self.ctx.log("[KLayout] No generated instances found. Run 'Generate Instances' first.")
+            return {"instance_count": count}
+
+        except Exception as e:
+            self.ctx.log(f"[KLayout] EXCEPTION: {e}\n{traceback.format_exc()}")
+            return {"error": str(e)}
+
+
+    def notify_instances(self, instances, gds_files = None, cell_mapping = None, pcell_params = None, ignore_warnings = None, property_keys = None):
+        self._ignore_warnings = {str(k).lower() for k in (ignore_warnings or [])}
         try:
             view = pya.Application.instance().main_window().current_view()
             if view is None:
@@ -188,11 +310,14 @@ class InstanceOperations:
             layout = cv.layout()
             top = cv.cell
 
-            for old in [i for i in top.each_inst() if i.property(self.MARKER) == "1"]:
+            for old in [i for i in top.each_inst() if i.property(self.MARKER_KEY) == "1"]:
                 old.delete()
 
             pitch = int(round(self.PITCH_UM / layout.dbu))
             placed, skipped = 0, []
+            keymap = self._property_keymap(property_keys)
+            unmapped_all = set()
+
             for inst in instances:
                 stem = self._stem(inst.get("symbol", ""))
                 name = self._target_name(inst.get("symbol", ""), cell_mapping)
@@ -202,12 +327,16 @@ class InstanceOperations:
                 props = dict(inst.get("properties") or {})
 
                 if self.ONLY and name not in self.ONLY:
-                    skipped.append(stem if stem == name else f"{stem} -> {name}")
+                    if not self._is_ignored(stem, name, inst_name):
+                        skipped.append(stem if stem == name else f"{stem} -> {name}")
                     continue
 
-                result = self._resolve(layout, refs, name, props)
+                self._current = (stem, name, inst_name)
+
+                result = self._resolve(layout, refs, name, props, pcell_params)
                 if result is None:
-                    skipped.append(stem if stem == name else f"{stem} -> {name}")
+                    if not self._is_ignored(stem, name, inst_name):
+                        skipped.append(stem if stem == name else f"{stem} -> {name}")
                     continue
                 cell, source, applied = result
                 self.ctx.log(f"[KLayout] {inst_name}: '{name}' from {source}, params {applied}")
@@ -219,11 +348,14 @@ class InstanceOperations:
                 y = (placed // self.COLUMNS) * pitch
                 kl_inst = top.insert(pya.CellInstArray(cell.cell_index(), pya.Trans(x, y)))
 
-                props.setdefault("name", inst_name)
-                for key, val in props.items():
-                    kl_inst.set_property(str(key), str(val))
-                kl_inst.set_property(self.MARKER, "1")
+                unmapped_all |= self._set_instance_props(kl_inst, inst_name, props, keymap)
                 placed += 1
+
+            if unmapped_all:
+                self.ctx.log(
+                    "[KLayout] Properties without an integer key (not sorted): "
+                    f"{', '.join(sorted(unmapped_all))}. Add them to 'property_keys' in config"    
+                )
 
             self.ctx.log(f"[KLayout] Placed {placed} devices, skipped {len(skipped)}.")
             if placed == 0:

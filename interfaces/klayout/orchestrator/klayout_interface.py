@@ -254,6 +254,9 @@ class KLayoutInterface(AbstractTCPServer):
                     "instances": names,
                     "gds_files": cfg.get_gds_files(),
                     "cell_mapping": cfg.get_cell_mapping(),
+                    "pcell_params": cfg.get_pcell_params(),
+                    "ignore_warnings": cfg.get_ignore_warnings(),
+                    "property_keys": cfg.get_property_keys(),
                 },
                 "id": kwargs.get("interaction_id", "cli_notify")
             }
