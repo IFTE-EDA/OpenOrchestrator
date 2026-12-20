@@ -23,6 +23,12 @@ namespace eval ::Orchestrator {
 	proc dump_instance_props {} {
 		::Orchestrator::log "Collecting instance properties"
 
+		if {[llength [info commands ::Orchestrator::UUID::run_now]]} {
+			if {[catch {::Orchestrator::UUID::run_now} err]} {
+				::Orchestrator::log "UUID error: $err"
+			}
+		}
+
 		set inst_list {}
 		set count 0
 		
