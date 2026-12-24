@@ -21,6 +21,7 @@ class InstanceOperations:
     LIB_NAME = "SG13_dev"
     NAME_KEY = 1
     MARKER_KEY = 2
+    UUID_NAME = "uuid"
 
     def __init__(self, ctx):
         self.ctx = ctx
@@ -83,9 +84,7 @@ class InstanceOperations:
 
     def _create_variant(self, layout, lib, pcell_name, decl, base_params, props, pcell_params = None):
         params = dict(base_params)
-
         decls = {p.name.lower(): p for p in decl.get_parameters()}
-
         fixed = self._fixed_for(pcell_name, pcell_params)
 
         fixed_applied = {}
@@ -289,6 +288,31 @@ class InstanceOperations:
             self.ctx.log(f"[KLayout] EXCEPTION: {e}\n{traceback.format_exc()}")
             return {"error": str(e)}
 
+    def _find_uuid(self, props):
+        for key, val in props.items():
+            if str(key).lower() == self.UUID_NAME and val:
+                return str(val).strip()
+        return None
+
+    def _index_existing(self, top, uuid_key):
+        existing, duplicates, legacy = {}, [], []
+        for kl_inst in top.each_inst():
+            u = kl_inst.property(uuid_key)
+            if u:
+                u = str(u)
+                if u in existing:
+                    duplicates.append(u)
+                else:
+                    existing[u] = kl_inst
+            elif kl_inst.property(self.MARKER_KEY) == "1":
+                legacy.append(str(kl_inst.property(self.NAME_KEY) or "?"))
+        return existing, duplicates, legacy
+
+    @staticmethod
+    def _preview(items, limit = 10):
+        items = list(items)
+        text = ", ".join(items[:limit])
+        return text + (f", ... (+{len(items) - limit})" if len(items) > limit else "")
 
     def notify_instances(self, instances, gds_files = None, cell_mapping = None, pcell_params = None, ignore_warnings = None, property_keys = None):
         self._ignore_warnings = {str(k).lower() for k in (ignore_warnings or [])}
@@ -310,19 +334,45 @@ class InstanceOperations:
             layout = cv.layout()
             top = cv.cell
 
-            for old in [i for i in top.each_inst() if i.property(self.MARKER_KEY) == "1"]:
-                old.delete()
-
-            pitch = int(round(self.PITCH_UM / layout.dbu))
-            placed, skipped = 0, []
             keymap = self._property_keymap(property_keys)
+            uuid_key = keymap.get(self.UUID_NAME)
+
+            existing, legacy = {}, []
+
+            if uuid_key is None:
+                self.ctx.log(
+                    f"[KLaout] WARNING: property_keys has no '{self.UUID_Name}' entry. "
+                    "Cannot match instances, all generated instances are recreated." 
+                )
+                
+                for old in [i for i in top.each_inst() if i.property(self.MARKER_KEY) == "1"]:
+                    old.delete()
+            
+            else:
+                existing, duplicates, legacy = self._index_existing(top, uuid_key)
+                if duplicates:
+                    self.ctx.log(
+                        f"[KLayout] WARNING: duplicate UUIDs fpund in layout, only the first instance is synchronised: "
+                        f"{self._preview(sorted(set(duplicates)))}"
+                    )
+                
+                if legacy:
+                    self.ctx.log(
+                        f"[KLayout] WARNING: {len(legacy)} generated instance(s) without UUID are left untouched: "
+                        f"{self._preview(legacy)}"
+                    )
+            
+            incoming = {self._find_uuid(dict(i.get("properties") or {})) for i in instances}
+            incoming.discard(None)
+            
             unmapped_all = set()
+            updated = 0
+            skipped = []
+            to_create = []
 
             for inst in instances:
                 stem = self._stem(inst.get("symbol", ""))
                 name = self._target_name(inst.get("symbol", ""), cell_mapping)
-                if name != stem:
-                    self.ctx.log(f"[KLayout] Mapping: '{stem}' -> '{name}'")
                 inst_name = inst.get("name", "?")
                 props = dict(inst.get("properties") or {})
 
@@ -330,6 +380,35 @@ class InstanceOperations:
                     if not self._is_ignored(stem, name, inst_name):
                         skipped.append(stem if stem == name else f"{stem} -> {name}")
                     continue
+                
+                u = self._find_uuid(props) if uuid_key is not None else None
+                kl_inst = existing.get(u) if u else None
+                if kl_inst is not None:
+                    unmapped_all |= self._set_instance_props(kl_inst, inst_name, props, keymap)
+                    updated += 1
+                    continue
+                
+                to_create.append((stem, name, inst_name, props))
+            
+            stale = [str(i.property(self.NAME_KEY) or u) for u, i in existing.items() if u not in incoming]
+
+            if stale:
+                self.ctx.log(
+                    f"[KLayout] WARNING: {len(stale)} instance(s) in layout no longer exist in Xschem "
+                    f"(not deleted): {self._preview(stale)}"
+                )
+            
+            pitch = int(round(self.PITCH_UM / layout.dbu))
+            origin_x, origin_y = 0, 0
+            if existing or legacy:
+                bb = top.bbox()
+                if not bb.empty():
+                    origin_x, origin_y = bb.left, bb.top + pitch
+
+            placed = 0
+            for stem, name, inst_name, props in to_create:
+                if name != stem:
+                    self.ctx.log(f"[KLayout] Mapping: '{stem}' -> '{name}'")
 
                 self._current = (stem, name, inst_name)
 
@@ -338,35 +417,42 @@ class InstanceOperations:
                     if not self._is_ignored(stem, name, inst_name):
                         skipped.append(stem if stem == name else f"{stem} -> {name}")
                     continue
+                
                 cell, source, applied = result
+
                 self.ctx.log(f"[KLayout] {inst_name}: '{name}' from {source}, params {applied}")
 
                 if cell.bbox().empty():
                     self.ctx.log(f"[KLayout] WARNING: {inst_name}: cell '{cell.name}' has empty geometry.")
-
-                x = (placed % self.COLUMNS) * pitch
-                y = (placed // self.COLUMNS) * pitch
+                
+                x = origin_x + (placed % self.COLUMNS) * pitch
+                y = origin_y + (placed // self.COLUMNS) * pitch
                 kl_inst = top.insert(pya.CellInstArray(cell.cell_index(), pya.Trans(x, y)))
 
                 unmapped_all |= self._set_instance_props(kl_inst, inst_name, props, keymap)
                 placed += 1
-
+            
             if unmapped_all:
                 self.ctx.log(
                     "[KLayout] Properties without an integer key (not sorted): "
-                    f"{', '.join(sorted(unmapped_all))}. Add them to 'property_keys' in config"    
+                    f"{', '.join(sorted(unmapped_all))}. Add them to 'property_keys' to store them in config."
                 )
-
-            self.ctx.log(f"[KLayout] Placed {placed} devices, skipped {len(skipped)}.")
-            if placed == 0:
+            
+            self.ctx.log(
+                f"[KLayout] Placed {placed} new, updated {updated}, skipped {len(skipped)}, "
+                f"not in Xschem anymore {len(stale)}."
+            )
+            
+            if to_create and placed == 0:
                 self.ctx.log(f"[KLayout] Libraries: {list(pya.Library.library_names())}")
-                
+
                 tops = [c.name for r in refs for c in r.top_cells()][:30]
                 self.ctx.log(f"[KLayout] Top cells in GDS files: {tops}")
                 self.ctx.log(f"[KLayout] Skipped symbols: {sorted(set(skipped))}")
-            
+
             view.add_missing_layers()
-            view.zoom_fit()
+            if placed:
+                view.zoom_fit()
 
             return {"operation": "notify_instances", "placed": placed, "skipped": len(skipped)}
 
