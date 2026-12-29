@@ -6,6 +6,11 @@ namespace eval ::Orchestrator::UUID {
 	variable signature 	""
 	variable use_tcllib	-1
 	variable after_id	""
+	variable protect	1
+	variable shadow 	{}
+	variable was_busy	0
+	variable ticks		0
+	variable verify_every 	25
 
 	proc is_uuid4 {u} {
 		return [regexp {^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$} $u]
@@ -40,14 +45,17 @@ namespace eval ::Orchestrator::UUID {
 		variable attr
 		variable skip_types
 
+		variable shadow
+
 		set seen [dict create]
 		set changed 0
 		set idx 0
+		set shadow {}
 
 		foreach {n s t} [xschem instance_list] {
 			set i $idx
 			incr idx
-			if {$t in $skip_types} { continue }
+			if {$t in $skip_types} { lappend shadow "" ;continue }
 
 			set cur ""
 			catch {set cur [xschem getprop instance $i $attr]}
@@ -58,8 +66,54 @@ namespace eval ::Orchestrator::UUID {
 				incr changed
 			}
 			dict set seen $cur 1
+			lappend shadow $cur
 		}
 		return $changed
+	}
+
+	proc verify {} {
+		variable attr
+		variable shadow
+
+		set violations {}
+		set idx 0
+		foreach {n s t} [xschem instance_list] {
+			set i $idx
+			incr idx
+			if {$i >= [llength $shadow]} { break }
+			set expected [lindex $shadow $i]
+			if {$expected eq ""} { continue }
+
+			set cur ""
+			catch {set cur [xschem getprop instance $i $attr]}
+			if {$cur ne $expected} {
+				xschem setprop instance $i $attr $expected
+				lappend violations [list $n $cur $expected]
+			}
+		}
+	return $violations
+	
+	}
+
+	proc warn_user {violations} {
+		variable attr
+		set lines {}
+		for each v [lrange $violations 0 9] {
+			lassign $v n cur expected
+			if {$cur eq ""} { set cur "(empty)" }
+			lappend lines "$n: '$cur' -> restored '$expected'"
+		}
+		if {[llength $violations] > 10} {
+			lappend lines "... and [expr {[llength $violations] - 10}] more"
+		}
+		::Orchestrator::log "UUID: manual change of '$attr' reverted for [llength $violations] instance(s)."
+
+		set msg "The property '$attr' is managed by the Orchestrator and cannot be changed."
+		set detail "Your change was not accepted and the original value was restored. \n\n[join $lines \n]"
+		catch {
+			tk_messageBox -icon warning -type ok -title "Orchestrator: UUID protected" \
+				-message $msg -detail $detail
+		}
 	}
 
 	proc is_busy {} {
@@ -73,20 +127,47 @@ namespace eval ::Orchestrator::UUID {
 		variable interval
 		variable signature
 		variable after_id
+		variable protect
+		variable was_busy
+		variable ticks
+		variable verify_every
 
 		if {$enabled} {
 			if {[catch {
-				if {![is_busy]} {
+				if {[is_busy]} {
+					set was_busy 1
+				} else {
 					set sig [list [xschem get current_name] [xschem get instances]]
-					if {$n > 0} {
-						::Orchestrator::log "UUID: assigned $n new UUID(s)."
+					if {$sig ne $signature} {
+						set n [ensure_all]
+						set signature $sig
+						set ticks 0
+						if {$n > 0} {
+							::Orchestrator::log "UUID: assigned $n new UUID(s)."	
+						}
+					} elseif {$protect && ($was_busy || [incr ticks] >= $verify_every)} {
+						set ticks 0
+						set violations [verify]
+						if {[llength $violations] > 0} {
+							warn_user $violations
+						}
 					}
+					set was_busy 0
+				} err]} {
+					::Orchestrator::log "UUID error: $err"
 				}
-			} err]} {
-				::Orchestrator::log "UUID: assigned $n new UUID(s)."
-			}	
-		}
-		set after_id [after $interval ::Orchestrator::UUID::tick]
+			}
+			set after_id [after $interval ::Orchestrator::UUID::tick]
+	}
+
+	proc start {} {
+		variable after_id
+		variable enabled
+		set enabled 
+		if {$after_id ne ""} { catch {after cancel $after_id} }
+		set enabled 1
+		set signature ""
+		tick
 	}
 
 	proc stop {} {
@@ -98,7 +179,13 @@ namespace eval ::Orchestrator::UUID {
 
 	proc run_now {} {
 		variable signature
+		variable protect
+		variable shadow
 		set signature ""
+		if {$protect && [llength $shadow] > 0} {
+			set violations [verify]
+			if {[llength $violations] > 0} { warn_user $violations }
+		}
 		return [ensure_call]
 	}
 }
