@@ -368,6 +368,7 @@ class InstanceOperations:
             unmapped_all = set()
             updated = 0
             skipped = []
+            skipped_names = []
             to_create = []
 
             for inst in instances:
@@ -379,6 +380,7 @@ class InstanceOperations:
                 if self.ONLY and name not in self.ONLY:
                     if not self._is_ignored(stem, name, inst_name):
                         skipped.append(stem if stem == name else f"{stem} -> {name}")
+                        skipped_names.append(inst_name)
                     continue
                 
                 u = self._find_uuid(props) if uuid_key is not None else None
@@ -454,7 +456,7 @@ class InstanceOperations:
             if placed:
                 view.zoom_fit()
 
-            return {"operation": "notify_instances", "placed": placed, "skipped": len(skipped)}
+            return {"operation": "notify_instances", "placed": placed, "skipped": len(skipped), "skipped_names": skipped_names}
 
         except Exception as e:
             self.ctx.log(f"[KLayout] EXCEPTION in create: {e}\n{traceback.format_exc()}")

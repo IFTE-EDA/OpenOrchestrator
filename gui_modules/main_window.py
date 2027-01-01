@@ -154,7 +154,8 @@ class MainWindow(QMainWindow):
             skipped = payload.get("skipped")
 
             if skipped > 0:
-                QMessageBox.warning(self, "WARNING", f"Instances not generated: {skipped}.\n\nNAME CONFLICT: Please check config, whether cells are mapped.")
+                names = "\n".join(f"- {n}" for n in payload.get("skipped_names", []))
+                QMessageBox.warning(self, "WARNING", f"Instances not generated: {skipped}.\n{names}\n\nNAME CONFLICT: Please check config, whether cells are mapped.")
 
     def handle_design_data(self, origin, payload):
         """Processes and formats incoming JSON design dumps from the tools."""
